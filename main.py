@@ -27,9 +27,10 @@ def _enum_component(n, cons, lo, hi):
     vis=[0]*len(cons); vis_gen=[0]
     def set_cell(p, v, trail, stack):
         assign[p]=v; trail.append(p)
-        for ci in cell_cons[p]:
+        ccp=cell_cons[p]
+        for ci in ccp:
             need[ci]-=v; left[ci]-=1; stack.append(ci)
-        for ci in cell_cons[p]:
+        for ci in ccp:
             if not 0<=need[ci]<=left[ci]: return False
         return True
     def propagate(stack, trail):
