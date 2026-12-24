@@ -27,7 +27,9 @@ def _enum_component(n, cons, lo, hi):
         assign[p]=v; trail.append(p)
         for ci in cell_cons[p]:
             need[ci]-=v; left[ci]-=1; stack.append(ci)
-        return all(need[ci]>=0 and need[ci]<=left[ci] for ci in cell_cons[p])
+        for ci in cell_cons[p]:
+            if need[ci]<0 or need[ci]>left[ci]: return False
+        return True
     def propagate(stack, trail):
         seen=set()
         while stack:
