@@ -23,6 +23,7 @@ def _enum_component(n, cons, lo, hi):
         else: by_count[mines]=(m, m)
         if mines in pending and by_count[mines]==(0, full): pending.discard(mines)
         if not pending: raise Done
+    vis=[0]*len(cons); vis_gen=[0]
     def set_cell(p, v, trail, stack):
         assign[p]=v; trail.append(p)
         for ci in cell_cons[p]:
@@ -31,11 +32,11 @@ def _enum_component(n, cons, lo, hi):
             if need[ci]<0 or need[ci]>left[ci]: return False
         return True
     def propagate(stack, trail):
-        seen=set()
+        vis_gen[0]+=1; g=vis_gen[0]
         while stack:
             ci=stack.pop()
-            if ci in seen: continue
-            seen.add(ci)
+            if vis[ci]==g: continue
+            vis[ci]=g
             if need[ci]<0 or need[ci]>left[ci]: return False
             if left[ci]==0: continue
             force=None
