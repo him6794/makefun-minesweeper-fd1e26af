@@ -54,14 +54,13 @@ def solve(board, M):
         lo=max(0, M-n_free-(len(frontier)-len(members))); hi=min(M, len(members))
         full=(1<<len(members))-1
         class Done(Exception): pass
-        def record(mines):
-            m=0
-            for i,v in enumerate(assign):
-                if v: m|=1<<i
+        pending=set(range(lo, hi+1))
+        def record(mines, m):
             if mines in by_count:
                 a,o=by_count[mines]; by_count[mines]=(a & m, o | m)
             else: by_count[mines]=(m, m)
-            if all(k in by_count and by_count[k]==(0, full) for k in range(lo, hi+1)): raise Done
+            if mines in pending and by_count[mines]==(0, full): pending.discard(mines)
+            if not pending: raise Done
         def set_cell(p, v, trail, stack):
             # returns False on contradiction; pushes (p, undo) entries
             assign[p]=v; trail.append(p)
@@ -73,6 +72,8 @@ def solve(board, M):
             seen=set()
             while stack:
                 ci=stack.pop()
+                if ci in seen: continue
+                seen.add(ci)
                 if need[ci]<0 or need[ci]>left[ci]: return False
                 if left[ci]==0: continue
                 force=None
@@ -83,18 +84,21 @@ def solve(board, M):
                     if assign[p]==-1:
                         if not set_cell(p, force, trail, stack): return False
             return True
-        def rec(mines, assigned):
+        def rec(mines, assigned, mask=0):
             if assigned==len(members):
-                record(mines)
+                record(mines, mask)
                 return
-            if mines>M or mines+(len(frontier)-assigned)+n_free<M or mines+(len(frontier)-assigned)<M-n_free: return
-            p=-1
+            if mines>hi or mines+(len(members)-assigned)<lo: return
+            p=-1; best=-1
             for i in range(len(members)):
-                if assign[i]==-1: p=i; break
+                if assign[i]==-1 and len(cell_cons[i])>best: best=len(cell_cons[i]); p=i
             for v in (0,1):
                 trail=[]; stack=[]
                 if set_cell(p, v, trail, stack) and propagate(stack, trail):
-                    rec(mines + sum(assign[q] for q in trail), assigned+len(trail))
+                    nmask=mask; added=0
+                    for q in trail:
+                        if assign[q]: nmask|=1<<q; added+=1
+                    rec(mines + added, assigned+len(trail), nmask)
                 for q in trail:
                     for ci in cell_cons[q]:
                         need[ci]+=assign[q]; left[ci]+=1
