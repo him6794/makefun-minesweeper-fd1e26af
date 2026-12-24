@@ -1,6 +1,133 @@
 import os
 I=os.getenv('MAKEFUN_INPUT_DIR') or os.getenv('INPUT_DIR') or '/input'
 O=os.getenv('MAKEFUN_OUTPUT_DIR') or os.getenv('OUTPUT_DIR') or '/output'
+
+def _enum_component(n, cons, lo, hi):
+    """Enumerate all assignments of n cells satisfying cons.
+    cons: list of (need, left, tuple(local cell indices)); need/left are the
+    current remaining values. Returns by_count: {mine_total: (and_mask, or_mask)}
+    with masks over local indices 0..n-1 (bit=1 in and_mask iff cell is a mine
+    in every solution with that total; or_mask iff in some solution)."""
+    cell_cons=[[] for _ in range(n)]
+    for ci,(_,_,cells) in enumerate(cons):
+        for p in cells: cell_cons[p].append(ci)
+    need=[c[0] for c in cons]; left=[c[1] for c in cons]
+    assign=[-1]*n
+    by_count={}
+    full=(1<<n)-1
+    class Done(Exception): pass
+    pending=set(range(lo, hi+1))
+    def record(mines, m):
+        if mines in by_count:
+            a,o=by_count[mines]; by_count[mines]=(a & m, o | m)
+        else: by_count[mines]=(m, m)
+        if mines in pending and by_count[mines]==(0, full): pending.discard(mines)
+        if not pending: raise Done
+    def set_cell(p, v, trail, stack):
+        assign[p]=v; trail.append(p)
+        for ci in cell_cons[p]:
+            need[ci]-=v; left[ci]-=1; stack.append(ci)
+        return all(need[ci]>=0 and need[ci]<=left[ci] for ci in cell_cons[p])
+    def propagate(stack, trail):
+        seen=set()
+        while stack:
+            ci=stack.pop()
+            if ci in seen: continue
+            seen.add(ci)
+            if need[ci]<0 or need[ci]>left[ci]: return False
+            if left[ci]==0: continue
+            force=None
+            if need[ci]==0: force=0
+            elif need[ci]==left[ci]: force=1
+            if force is None: continue
+            for p in cons[ci][2]:
+                if assign[p]==-1:
+                    if not set_cell(p, force, trail, stack): return False
+        return True
+    def rec(mines, assigned, mask=0):
+        if assigned==n:
+            record(mines, mask)
+            return
+        if mines>hi or mines+(n-assigned)<lo: return
+        rem=[i for i in range(n) if assign[i]==-1]
+        if len(rem)>=4:
+            # try splitting remaining cells into independent groups
+            parent={i:i for i in rem}
+            def find(x):
+                while parent[x]!=x: parent[x]=parent[parent[x]]; x=parent[x]
+                return x
+            for _,_,cells in cons:
+                u=[q for q in cells if assign[q]==-1]
+                for q in u[1:]: parent[find(q)]=find(u[0])
+            groups={}
+            for i in rem: groups.setdefault(find(i), []).append(i)
+            if len(groups)>1:
+                total_rem=len(rem)
+                cur={0:(0,0)}  # sub_total -> (and_mask, or_mask) over local indices
+                for group in groups.values():
+                    gset=set(group)
+                    # sub_cons: constraints whose unassigned cells lie in this group
+                    sub_raw=[]
+                    for cidx,(_,_,cells) in enumerate(cons):
+                        if left[cidx]<=0: continue
+                        u=[q for q in cells if assign[q]==-1]
+                        if u and all(q in gset for q in u):
+                            sub_raw.append((need[cidx], left[cidx], u))
+                    # sort group by degree (within sub_cons) for good branching
+                    deg={q:0 for q in group}
+                    for _,_,u in sub_raw:
+                        for q in u: deg[q]+=1
+                    group_sorted=sorted(group, key=lambda q:-deg[q])
+                    glocal={q:i for i,q in enumerate(group_sorted)}
+                    sub_cons=[(nd, lf, tuple(glocal[q] for q in u)) for nd,lf,u in sub_raw]
+                    lo_sub=max(0, lo-mines-(total_rem-len(group)))
+                    hi_sub=min(len(group), hi-mines)
+                    sub_by=_enum_component(len(group_sorted), sub_cons, lo_sub, hi_sub)
+                    new={}
+                    for c1,(a1,o1) in cur.items():
+                        for c2,(a2,o2) in sub_by.items():
+                            # map sub-local masks to parent-local via group_sorted
+                            ma=mo=0
+                            mm=a2
+                            while mm:
+                                b=mm & -mm; j=b.bit_length()-1; mm^=b; ma|=1<<group_sorted[j]
+                            mm=o2
+                            while mm:
+                                b=mm & -mm; j=b.bit_length()-1; mm^=b; mo|=1<<group_sorted[j]
+                            a=a1|ma; o=o1|mo
+                            if c1+c2 in new:
+                                pa,po=new[c1+c2]; new[c1+c2]=(pa & a, po | o)
+                            else: new[c1+c2]=(a,o)
+                    cur=new
+                    if not cur: break
+                if cur:
+                    for st,(a,o) in cur.items():
+                        total=mines+st
+                        if lo<=total<=hi:
+                            m_and=mask|a; m_or=mask|o
+                            if total in by_count:
+                                pa,po=by_count[total]; by_count[total]=(pa & m_and, po | m_or)
+                            else: by_count[total]=(m_and, m_or)
+                            if total in pending and by_count[total]==(0, full): pending.discard(total)
+                if not pending: raise Done
+                return
+        # branch on first unassigned cell (callers pass cells degree-sorted)
+        p=rem[0]
+        for v in (0,1):
+            trail=[]; stack=[]
+            if set_cell(p, v, trail, stack) and propagate(stack, trail):
+                nmask=mask; added=0
+                for q in trail:
+                    if assign[q]: nmask|=1<<q; added+=1
+                rec(mines+added, assigned+len(trail), nmask)
+            for q in trail:
+                for ci in cell_cons[q]:
+                    need[ci]+=assign[q]; left[ci]+=1
+                assign[q]=-1
+    try: rec(0,0)
+    except Done: pass
+    return by_count
+
 def solve(board, M):
     R=len(board); C=len(board[0])
     idx={}
@@ -36,7 +163,6 @@ def solve(board, M):
     for p in range(len(frontier)): comps.setdefault(find(p), []).append(p)
     comp_cons={}
     for d,cells in fcons: comp_cons.setdefault(find(cells[0]), []).append((d,cells))
-    # enumerate each component: count -> (and_mask, or_mask) over local cell bits
     comp_data=[]  # list of (local_positions, {count: (and_mask, or_mask)})
     for root, members in comps.items():
         deg=[0]*len(frontier)
@@ -44,67 +170,9 @@ def solve(board, M):
             for p in cells: deg[p]+=1
         members.sort(key=lambda p:-deg[p])
         local={p:i for i,p in enumerate(members)}
-        lc=[(d,[local[p] for p in cells]) for d,cells in comp_cons[root]]
-        cell_cons=[[] for _ in members]
-        for ci,(_,cells) in enumerate(lc):
-            for p in cells: cell_cons[p].append(ci)
-        need=[d for d,_ in lc]; left=[len(cells) for _,cells in lc]
-        assign=[-1]*len(members)
-        by_count={}
+        lc=[(d, len(cells), tuple(local[p] for p in cells)) for d,cells in comp_cons[root]]
         lo=max(0, M-n_free-(len(frontier)-len(members))); hi=min(M, len(members))
-        full=(1<<len(members))-1
-        class Done(Exception): pass
-        pending=set(range(lo, hi+1))
-        def record(mines, m):
-            if mines in by_count:
-                a,o=by_count[mines]; by_count[mines]=(a & m, o | m)
-            else: by_count[mines]=(m, m)
-            if mines in pending and by_count[mines]==(0, full): pending.discard(mines)
-            if not pending: raise Done
-        def set_cell(p, v, trail, stack):
-            # returns False on contradiction; pushes (p, undo) entries
-            assign[p]=v; trail.append(p)
-            for ci in cell_cons[p]:
-                need[ci]-=v; left[ci]-=1; stack.append(ci)
-            return all(need[ci]>=0 and need[ci]<=left[ci] for ci in cell_cons[p])
-        def propagate(stack, trail):
-            # stack: constraint indices to inspect; forces cells, queues new ones
-            seen=set()
-            while stack:
-                ci=stack.pop()
-                if ci in seen: continue
-                seen.add(ci)
-                if need[ci]<0 or need[ci]>left[ci]: return False
-                if left[ci]==0: continue
-                force=None
-                if need[ci]==0: force=0
-                elif need[ci]==left[ci]: force=1
-                if force is None: continue
-                for p in lc[ci][1]:
-                    if assign[p]==-1:
-                        if not set_cell(p, force, trail, stack): return False
-            return True
-        def rec(mines, assigned, mask=0):
-            if assigned==len(members):
-                record(mines, mask)
-                return
-            if mines>hi or mines+(len(members)-assigned)<lo: return
-            p=-1; best=-1
-            for i in range(len(members)):
-                if assign[i]==-1 and len(cell_cons[i])>best: best=len(cell_cons[i]); p=i
-            for v in (0,1):
-                trail=[]; stack=[]
-                if set_cell(p, v, trail, stack) and propagate(stack, trail):
-                    nmask=mask; added=0
-                    for q in trail:
-                        if assign[q]: nmask|=1<<q; added+=1
-                    rec(mines + added, assigned+len(trail), nmask)
-                for q in trail:
-                    for ci in cell_cons[q]:
-                        need[ci]+=assign[q]; left[ci]+=1
-                    assign[q]=-1
-        try: rec(0,0)
-        except Done: pass
+        by_count=_enum_component(len(members), lc, lo, hi)
         comp_data.append((members, by_count))
     # DP over components: achievable frontier mine totals
     reachable={0}
@@ -114,7 +182,6 @@ def solve(board, M):
     good_totals={t for t in reachable if M-n_free<=t<=M}
     nm=ns=0
     for members,by_count in comp_data:
-        # counts of this component usable in some good total
         others={0}
         for m2,bc2 in comp_data:
             if m2 is members: continue
@@ -128,6 +195,7 @@ def solve(board, M):
         if good_totals=={M-n_free}: nm+=n_free
         elif good_totals=={M}: ns+=n_free
     return nm, ns
+
 os.makedirs(O,exist_ok=True)
 for f in sorted(os.listdir(I)):
     if not f.endswith('.in'): continue
