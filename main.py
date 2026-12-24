@@ -2,6 +2,8 @@ import os
 I=os.getenv('MAKEFUN_INPUT_DIR') or os.getenv('INPUT_DIR') or '/input'
 O=os.getenv('MAKEFUN_OUTPUT_DIR') or os.getenv('OUTPUT_DIR') or '/output'
 
+class _Done(Exception): pass
+
 def _enum_component(n, cons, lo, hi):
     """Enumerate all assignments of n cells satisfying cons.
     cons: list of (need, left, tuple(local cell indices)); need/left are the
@@ -15,14 +17,13 @@ def _enum_component(n, cons, lo, hi):
     assign=[-1]*n
     by_count={}
     full=(1<<n)-1
-    class Done(Exception): pass
     pending=set(range(lo, hi+1))
     def record(mines, m):
         if mines in by_count:
             a,o=by_count[mines]; by_count[mines]=(a & m, o | m)
         else: by_count[mines]=(m, m)
         if mines in pending and by_count[mines]==(0, full): pending.discard(mines)
-        if not pending: raise Done
+        if not pending: _Done
     vis=[0]*len(cons); vis_gen=[0]
     def set_cell(p, v, trail, stack):
         assign[p]=v; trail.append(p)
@@ -129,7 +130,7 @@ def _enum_component(n, cons, lo, hi):
                                 pa,po=by_count[total]; by_count[total]=(pa & m_and, po | m_or)
                             else: by_count[total]=(m_and, m_or)
                             if total in pending and by_count[total]==(0, full): pending.discard(total)
-                if not pending: raise Done
+                if not pending: _Done
                 return
         # branch on first unassigned cell (callers pass cells degree-sorted)
         p=rem[0]
@@ -145,7 +146,7 @@ def _enum_component(n, cons, lo, hi):
                     need[ci]+=assign[q]; left[ci]+=1
                 assign[q]=-1
     try: rec(0,0)
-    except Done: pass
+    except _Done: pass
     return by_count
 
 def solve(board, M):
