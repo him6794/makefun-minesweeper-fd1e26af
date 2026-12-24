@@ -23,7 +23,7 @@ def _enum_component(n, cons, lo, hi):
             a,o=by_count[mines]; by_count[mines]=(a & m, o | m)
         else: by_count[mines]=(m, m)
         if mines in pending and by_count[mines]==(0, full): pending.discard(mines)
-        if not pending: _Done
+        if not pending: raise _Done
     vis=[0]*len(cons); vis_gen=[0]
     def set_cell(p, v, trail, stack):
         assign[p]=v; trail.append(p)
@@ -130,7 +130,7 @@ def _enum_component(n, cons, lo, hi):
                                 pa,po=by_count[total]; by_count[total]=(pa & m_and, po | m_or)
                             else: by_count[total]=(m_and, m_or)
                             if total in pending and by_count[total]==(0, full): pending.discard(total)
-                if not pending: _Done
+                if not pending: raise _Done
                 return
         # branch on first unassigned cell (callers pass cells degree-sorted)
         p=rem[0]
