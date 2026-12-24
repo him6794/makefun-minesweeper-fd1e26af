@@ -180,12 +180,16 @@ def solve(board, M):
         reachable={t+k for t in reachable for k in by_count if t+k<=M}
     if not reachable: return 0,0
     good_totals={t for t in reachable if M-n_free<=t<=M}
+    # prefix/suffix achievable-total sets, so each component's "others" is one convolution
+    pref=[{0}]
+    for _,bc in comp_data:
+        pref.append({t+k for t in pref[-1] for k in bc if t+k<=M})
+    suff=[None]*(len(comp_data)+1); suff[len(comp_data)]={0}
+    for j in range(len(comp_data)-1, -1, -1):
+        suff[j]={t+k for t in suff[j+1] for k in comp_data[j][1] if t+k<=M}
     nm=ns=0
-    for members,by_count in comp_data:
-        others={0}
-        for m2,bc2 in comp_data:
-            if m2 is members: continue
-            others={t+k for t in others for k in bc2 if t+k<=M}
+    for ci,(members,by_count) in enumerate(comp_data):
+        others={t+k for t in pref[ci] for k in suff[ci+1] if t+k<=M}
         usable={k for k in by_count if any(k+o in good_totals for o in others)}
         if not usable: continue
         for i in range(len(members)):
