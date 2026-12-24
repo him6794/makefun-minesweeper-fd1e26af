@@ -30,7 +30,7 @@ def _enum_component(n, cons, lo, hi):
         for ci in cell_cons[p]:
             need[ci]-=v; left[ci]-=1; stack.append(ci)
         for ci in cell_cons[p]:
-            if need[ci]<0 or need[ci]>left[ci]: return False
+            if not 0<=need[ci]<=left[ci]: return False
         return True
     def propagate(stack, trail):
         vis_gen[0]+=1; g=vis_gen[0]
@@ -38,7 +38,7 @@ def _enum_component(n, cons, lo, hi):
             ci=stack.pop()
             if vis[ci]==g: continue
             vis[ci]=g
-            if need[ci]<0 or need[ci]>left[ci]: return False
+            if not 0<=need[ci]<=left[ci]: return False
             if left[ci]==0: continue
             force=None
             if need[ci]==0: force=0
