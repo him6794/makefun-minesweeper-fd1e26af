@@ -72,7 +72,7 @@ def _enum_component(n, cons, lo, hi):
                     assign[q]=-1
             return
         rem=[i for i in range(n) if assign[i]==-1]
-        if len(rem)>=4:
+        if len(rem)>=8:
             # try splitting remaining cells into independent groups
             parent={i:i for i in rem}
             def find(x):
