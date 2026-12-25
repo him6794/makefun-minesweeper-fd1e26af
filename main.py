@@ -49,13 +49,13 @@ def _enum_component(n, cons, lo, hi):
                 if assign[p]==-1:
                     if not set_cell(p, force, trail, stack): return False
         return True
-    def rec(mines, assigned, mask=0, did_prop=False):
+    def rec(mines, assigned, mask=0, did_prop=False, start=0):
         if assigned==n:
             record(mines, mask)
             return
         if mines>hi or mines+(n-assigned)<lo: return
         if not did_prop:
-            for p in range(n):
+            for p in range(start, n):
                 if assign[p]==-1: break
             else:
                 return
@@ -65,7 +65,7 @@ def _enum_component(n, cons, lo, hi):
                     nmask=mask; added=0
                     for q in trail:
                         if assign[q]: nmask|=1<<q; added+=1
-                    rec(mines+added, assigned+len(trail), nmask, len(trail)>1)
+                    rec(mines+added, assigned+len(trail), nmask, len(trail)>1, p+1)
                 for q in trail:
                     for ci in cell_cons[q]:
                         need[ci]+=assign[q]; left[ci]+=1
