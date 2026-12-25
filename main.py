@@ -30,8 +30,6 @@ def _enum_component(n, cons, lo, hi):
         ccp=cell_cons[p]
         for ci in ccp:
             need[ci]-=v; left[ci]-=1; stack.append(ci)
-        for ci in ccp:
-            if not 0<=need[ci]<=left[ci]: return False
         return True
     def propagate(stack, trail):
         vis_gen[0]+=1; g=vis_gen[0]
