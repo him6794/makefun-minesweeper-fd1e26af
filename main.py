@@ -134,8 +134,11 @@ def _enum_component(n, cons, lo, hi):
                 if not pending: raise _Done
                 return
         # branch on the unassigned cell in the most constraints
-        p=rem[0]; bd=-1
-        for q in rem:
+        p=rem[0]
+        if len(rem)<3: pass
+        else:
+         bd=-1
+         for q in rem:
             d=0
             for ci in cell_cons[q]:
                 if left[ci]>0: d+=1
