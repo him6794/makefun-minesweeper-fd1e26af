@@ -139,6 +139,7 @@ def _enum_component(n, cons, lo, hi):
         else:
          bd=-1
          for q in rem:
+            if len(cell_cons[q])<=bd: continue
             d=0
             for ci in cell_cons[q]:
                 if left[ci]>0: d+=1
