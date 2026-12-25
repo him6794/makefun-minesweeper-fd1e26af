@@ -57,7 +57,7 @@ def _enum_component(n, cons, lo, hi):
                 if assign[p]==-1: break
             else:
                 return
-            for v in (0,1):
+            for v in (1,0):
                 trail=[]; stack=[]
                 if set_cell(p, v, trail, stack) and propagate(stack, trail):
                     nmask=mask; added=0
@@ -143,7 +143,7 @@ def _enum_component(n, cons, lo, hi):
             for ci in cell_cons[q]:
                 if left[ci]>0: d+=1
             if d>bd: bd=d; p=q
-        for v in (0,1):
+        for v in (1,0):
             trail=[]; stack=[]
             if set_cell(p, v, trail, stack) and propagate(stack, trail):
                 nmask=mask; added=0
