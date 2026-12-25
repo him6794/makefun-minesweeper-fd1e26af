@@ -132,17 +132,8 @@ def _enum_component(n, cons, lo, hi):
                             if total in pending and by_count[total]==(0, full): pending.discard(total)
                 if not pending: raise _Done
                 return
-        # branch on the unassigned cell in the most constraints
+        # rem is in degree-sorted order (solve sorts members); take first
         p=rem[0]
-        if len(rem)<3: pass
-        else:
-         bd=-1
-         for q in rem:
-            if len(cell_cons[q])<=bd: continue
-            d=0
-            for ci in cell_cons[q]:
-                if left[ci]>0: d+=1
-            if d>bd: bd=d; p=q
         for v in (1,0):
             trail=[]; stack=[]
             if set_cell(p, v, trail, stack) and propagate(stack, trail):
