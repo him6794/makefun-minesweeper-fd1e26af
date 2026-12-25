@@ -67,8 +67,9 @@ def _enum_component(n, cons, lo, hi):
                         if assign[q]: nmask|=1<<q; added+=1
                     rec(mines+added, assigned+len(trail), nmask, len(trail)>1, p+1)
                 for q in trail:
+                    _v=assign[q]
                     for ci in cell_cons[q]:
-                        need[ci]+=assign[q]; left[ci]+=1
+                        need[ci]+=_v; left[ci]+=1
                     assign[q]=-1
             return
         rem=[i for i in range(n) if assign[i]==-1]
@@ -152,8 +153,9 @@ def _enum_component(n, cons, lo, hi):
                     if assign[q]: nmask|=1<<q; added+=1
                 rec(mines+added, assigned+len(trail), nmask, len(trail)>1)
             for q in trail:
+                _v=assign[q]
                 for ci in cell_cons[q]:
-                    need[ci]+=assign[q]; left[ci]+=1
+                    need[ci]+=_v; left[ci]+=1
                 assign[q]=-1
     try: rec(0,0)
     except _Done: pass
