@@ -105,16 +105,16 @@ def _enum_component(n, cons, lo, hi):
                     hi_sub=min(len(group), hi-mines)
                     sub_by=_enum_component(len(group_sorted), sub_cons, lo_sub, hi_sub)
                     new={}
-                    for c1,(a1,o1) in cur.items():
-                        for c2,(a2,o2) in sub_by.items():
-                            # map sub-local masks to parent-local via group_sorted
-                            ma=mo=0
-                            mm=a2
-                            while mm:
-                                b=mm & -mm; j=b.bit_length()-1; mm^=b; ma|=1<<group_sorted[j]
-                            mm=o2
-                            while mm:
-                                b=mm & -mm; j=b.bit_length()-1; mm^=b; mo|=1<<group_sorted[j]
+                    for c2,(a2,o2) in sub_by.items():
+                        # map sub-local masks to parent-local via group_sorted (once per c2)
+                        ma=mo=0
+                        mm=a2
+                        while mm:
+                            b=mm & -mm; j=b.bit_length()-1; mm^=b; ma|=1<<group_sorted[j]
+                        mm=o2
+                        while mm:
+                            b=mm & -mm; j=b.bit_length()-1; mm^=b; mo|=1<<group_sorted[j]
+                        for c1,(a1,o1) in cur.items():
                             a=a1|ma; o=o1|mo
                             if c1+c2 in new:
                                 pa,po=new[c1+c2]; new[c1+c2]=(pa & a, po | o)
