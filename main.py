@@ -30,7 +30,6 @@ def _enum_component(n, cons, lo, hi):
         ccp=cell_cons[p]
         for ci in ccp:
             need[ci]-=v; left[ci]-=1; stack.append(ci)
-        return True
     def propagate(stack, trail):
         vis_gen[0]+=1; g=vis_gen[0]
         while stack:
@@ -45,7 +44,7 @@ def _enum_component(n, cons, lo, hi):
             if force is None: continue
             for p in cons[ci][2]:
                 if assign[p]==-1:
-                    if not set_cell(p, force, trail, stack): return False
+                    set_cell(p, force, trail, stack)
         return True
     def rec(mines, assigned, mask=0, did_prop=False, start=0):
         if assigned==n:
@@ -59,7 +58,8 @@ def _enum_component(n, cons, lo, hi):
                 return
             for v in (1,0):
                 trail=[]; stack=[]
-                if set_cell(p, v, trail, stack) and propagate(stack, trail):
+                set_cell(p, v, trail, stack)
+                if propagate(stack, trail):
                     nmask=mask; added=0
                     for q in trail:
                         if assign[q]: nmask|=1<<q; added+=1
@@ -136,7 +136,8 @@ def _enum_component(n, cons, lo, hi):
         p=rem[0]
         for v in (1,0):
             trail=[]; stack=[]
-            if set_cell(p, v, trail, stack) and propagate(stack, trail):
+            set_cell(p, v, trail, stack)
+            if propagate(stack, trail):
                 nmask=mask; added=0
                 for q in trail:
                     if assign[q]: nmask|=1<<q; added+=1
